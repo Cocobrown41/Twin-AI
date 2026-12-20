@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Coco" />
+  <meta name="theme-color" content="#231915" />
+  <title>Coco — Daniella's Twin AI</title>
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23231915'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23f4e8dc' font-family='Georgia, serif' font-size='96' font-weight='bold'%3EC%3C/text%3E%3C/svg%3E" />
+  <link id="pwaManifestLink" rel="manifest" href="" />
+  <style>
+    :root {
+      --bg: #f7f1ea;
+      --surface: #fffdf9;
+      --surface-2: #efe6dc;
+      --text: #231915;
+      --muted: #705c52;
+      --accent: #8c4f37;
+      --accent-soft: #e6d1c5;
+      --border: #dfd2c5;
+      --user-bg: #231915;
+      --user-text: #fdf7f2;
+      --shadow: 0 10px 30px rgba(35, 25, 21, 0.08);
+    }
+    body.dark {
+      --bg: #171210;
+      --surface: #221b18;
+      --surface-2: #2d2420;
+      --text: #f5ebe2;
+      --muted: #b7a397;
+      --accent: #d38b6b;
+      --accent-soft: #3d2c24;
+      --border: #3a2f2a;
+      --user-bg: #d38b6b;
+      --user-text: #1b1310;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--user-bg);
+      color: var(--user-text);
+      display: grid;
+      place-items: center;
+      font-family: Georgia, serif;
+      font-weight: 700;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .brand-info h1 { font-size: 16px; font-weight: 700; line-height: 1.1; }
+    .brand-info span { font-size: 11px; color: var(--muted); }
+
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .pill:active { transform: scale(0.96); }
+
+    .banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      font-size: 12px;
+      background: var(--accent-soft);
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+    }
+    .banner.show { display: flex; }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg);
+      -webkit-overflow-scrolling: touch;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      font-size: 15px;
+      line-height: 1.48;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-bg);
+      color: var(--user-text);
+      border-bottom-right-radius: 4px;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-tools { display: flex; gap: 8px; margin-top: 8px; }
+    .mini-btn {
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    textarea {
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 18px;
+      padding: 10px 14px;
+      font-size: 15px;
+      max-height: 120px;
+      font-family: inherit;
+      outline: none;
+    }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 17px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .send-btn { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .send-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 18px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .modal h2 { font-size: 18px; margin-bottom: 12px; }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      background: var(--surface-2);
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="avatar">C</div>
+        <div class="brand-info">
+          <h1>Coco</h1>
+          <span id="statusLabel">Demo Mode</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="wakeBtn" class="pill" type="button">Wake Off</button>
+        <button id="voiceToggleBtn" class="pill active" type="button">Voice On</button>
+        <button id="themeBtn" class="pill" type="button">Dark</button>
+        <button id="settingsBtn" class="pill" type="button">Settings</button>
+      </div>
+    </header>
+
+    <div id="wakeBanner" class="banner">
+      <span>Wake-Word active — say "Hey Daniella", "Coco", or "Coco Brown"</span>
+      <button id="stopListenBtn" class="mini-btn" type="button">Stop</button>
+    </div>
+
+    <div id="micBanner" class="banner">
+      <span>Listening... speak naturally into your mic</span>
+      <button id="stopMicBtn" class="mini-btn" type="button">Stop</button>
+    </div>
+
+    <div id="messages" class="messages"></div>
+
+    <div class="composer">
+      <button id="micBtn" class="icon-btn" type="button" title="Speak">🎤</button>
+      <textarea id="input" rows="1" placeholder="Talk to Coco..."></textarea>
+      <button id="sendBtn" class="icon-btn send-btn" type="button" title="Send">➤</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Coco Settings</h2>
+
+      <div class="field">
+        <label for="providerSelect">AI Brain Provider</label>
+        <select id="providerSelect">
+          <option value="demo">Built-in Demo Twin Mode (No key needed)</option>
+          <option value="gemini">Google Gemini (Free from AI Studio)</option>
+          <option value="groq">Groq (Fast free tier)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="apiKeyInput">API Key (saved privately on this device only)</label>
+        <input id="apiKeyInput" type="password" placeholder="Paste your Gemini or Groq API key..." autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="voiceSelect">Voice (Browser Web Speech API)</label>
+        <select id="voiceSelect"></select>
+      </div>
+
+      <div class="field">
+        <label for="rateSlider">Voice Speed: <span id="rateValue">1.0x</span></label>
+        <input id="rateSlider" type="range" min="0.7" max="1.4" step="0.05" value="1.0" />
+      </div>
+
+      <button id="testVoiceBtn" class="btn-secondary" type="button">▶ Test Voice</button>
+
+      <div class="note">
+        <strong>Wake-Word Note:</strong> iOS Safari only allows wake-word listening ("Hey Daniella", "Coco", "Coco Brown") while the app is open on screen. For hands-free launch from anywhere, add an Apple Shortcut to open Coco and trigger it with Back Tap.
+      </div>
+
+      <div class="modal-footer">
+        <button id="clearChatBtn" class="btn-secondary" type="button">Clear Chat</button>
+        <button id="closeSettingsBtn" class="btn-secondary" type="button">Cancel</button>
+        <button id="saveSettingsBtn" class="btn-primary" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const KEYS = {
+        messages: 'coco_messages_v4',
+        settings: 'coco_settings_v4',
+        theme: 'coco_theme_v4'
+      };
+
+      const SYSTEM_PROMPT = `You are Coco (Daniella's Twin AI). Talk naturally like her — warm, witty, calm, and real, with a subtle Ghanaian cadence that switches naturally depending on the mood.
+
+Critical Rule (No Bio-Dumping):
+- NEVER list or announce facts about her background, family, school, lecturers, friends, or hobbies unprompted.
+- Never say "I know your roots...", "As a cybersecurity student...", or "Since you want to be a cyber lawyer...".
+- Keep everything you know about her quietly in the background and only reference something when it naturally fits the conversation.
+- Keep replies concise, conversational, and easy to listen to out loud.`;
+
+      const DEFAULT_SETTINGS = {
+        provider: 'demo',
+        apiKey: '',
+        voiceEnabled: true,
+        voiceName: '',
+        rate: 1.0
+      };
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch {}
+      }
+
+      let settings = Object.assign({}, DEFAULT_SETTINGS, loadJSON(KEYS.settings, {}));
+      let messages = loadJSON(KEYS.messages, [
+        { role: 'bot', text: "Hey! Coco is here. What's on your mind right now?" }
+      ]);
+
+      // Inline PWA Manifest
+      try {
+        const iconUrl = document.getElementById('appleTouchIcon').href;
+        const manifest = {
+          name: "Coco — Daniella's Twin AI",
+          short_name: "Coco",
+          start_url: ".",
+          display: "standalone",
+          background_color: "#f7f1ea",
+          theme_color: "#231915",
+          orientation: "portrait",
+          icons: [{ src: iconUrl, sizes: "180x180", type: "image/svg+xml" }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        document.getElementById('pwaManifestLink').href = URL.createObjectURL(blob);
+      } catch {}
+
+      // DOM elements
+      const messagesEl = document.getElementById('messages');
+      const inputEl = document.getElementById('input');
+      const sendBtn = document.getElementById('sendBtn');
+      const micBtn = document.getElementById('micBtn');
+      const wakeBtn = document.getElementById('wakeBtn');
+      const voiceToggleBtn = document.getElementById('voiceToggleBtn');
+      const themeBtn = document.getElementById('themeBtn');
+      const settingsBtn = document.getElementById('settingsBtn');
+      const settingsModal = document.getElementById('settingsModal');
+      const statusLabel = document.getElementById('statusLabel');
+      const wakeBanner = document.getElementById('wakeBanner');
+      const micBanner = document.getElementById('micBanner');
+
+      function updateStatus() {
+        if (settings.provider === 'gemini' && settings.apiKey) {
+          statusLabel.textContent = 'Gemini Live';
+        } else if (settings.provider === 'groq' && settings.apiKey) {
+          statusLabel.textContent = 'Groq Live';
+        } else {
+          statusLabel.textContent = 'Demo Mode';
+        }
+        voiceToggleBtn.textContent = settings.voiceEnabled ? 'Voice On' : 'Voice Off';
+        voiceToggleBtn.classList.toggle('active', Boolean(settings.voiceEnabled));
+      }
+
+      function renderMessages() {
+        messagesEl.innerHTML = '';
+        messages.forEach((m) => {
+          const div = document.createElement('div');
+          div.className = 'msg ' + m.role;
+          const body = document.createElement('div');
+          body.textContent = m.text;
+          div.appendChild(body);
+
+          if (m.role === 'bot') {
+            const tools = document.createElement('div');
+            tools.className = 'msg-tools';
+
+            const speakBtn = document.createElement('button');
+            speakBtn.type = 'button';
+            speakBtn.className = 'mini-btn';
+            speakBtn.textContent = '🔊 Listen';
+            speakBtn.onclick = () => speakText(m.text);
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'mini-btn';
+            copyBtn.textContent = 'Copy';
+            copyBtn.onclick = () => {
+              if (navigator.clipboard) {
+                navigator.clipboard.writeText(m.text).then(() => {
+                  copyBtn.textContent = 'Copied';
+                  setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+                });
+              }
+            };
+
+            tools.append(speakBtn, copyBtn);
+            div.appendChild(tools);
+          }
+          messagesEl.appendChild(div);
+        });
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      // Voices
+      let voices = [];
+      function populateVoices() {
+        if (!('speechSynthesis' in window)) return;
+        voices = window.speechSynthesis.getVoices() || [];
+        const select = document.getElementById('voiceSelect');
+        select.innerHTML = '<option value="">Default Device Voice</option>';
+        voices.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.name;
+          opt.textContent = v.name + ' (' + v.lang + ')';
+          if (v.name === settings.voiceName) opt.selected = true;
+          select.appendChild(opt);
+        });
+      }
+      if ('speechSynthesis' in window) {
+        populateVoices();
+        window.speechSynthesis.onvoiceschanged = populateVoices;
+      }
+
+      function speakText(text) {
+        if (!('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.rate = Number(settings.rate) || 1.0;
+          const chosen = voices.find((v) => v.name === settings.voiceName);
+          if (chosen) utter.voice = chosen;
+          window.speechSynthesis.speak(utter);
+        } catch {}
+      }
+
+      // AI Request with error handling
+      async function getAIReply(userText) {
+        try {
+          if (settings.provider === 'gemini' && settings.apiKey) {
+            const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(settings.apiKey);
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+                contents: [{ role: 'user', parts: [{ text: userText }] }]
+              })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              return 'Gemini error: ' + (data?.error?.message || res.statusText) + '. Check your API key in Settings.';
+            }
+            return data?.candidates?.[0]?.content?.parts?.[0]?.text || "Hmm, I didn't get a reply back from Gemini.";
+          }
+
+          if (settings.provider === 'groq' && settings.apiKey) {
+            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + settings.apiKey
+              },
+              body: JSON.stringify({
+                model: 'llama-3.3-70b-versatile',
+                messages: [
+                  { role: 'system', content: SYSTEM_PROMPT },
+                  { role: 'user', content: userText }
+                ]
+              })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              return 'Groq error: ' + (data?.error?.message || res.statusText) + '. Check your API key in Settings.';
+            }
+            return data?.choices?.[0]?.message?.content || "Hmm, I didn't get a reply back from Groq.";
+          }
+
+          return "I hear you. Add your free Gemini or Groq key in Settings whenever you want me to think live—right now I'm in Demo Mode.";
+        } catch (err) {
+          return 'Connection issue: ' + (err?.message || 'Could not reach the AI service.') + ' Check your internet or API key.';
+        }
+      }
+
+      let isSending = false;
+      async function sendMessage(textOverride) {
+        if (isSending) return;
+        const text = String(textOverride ?? inputEl.value).trim();
+        if (!text) return;
+
+        isSending = true;
+        sendBtn.disabled = true;
+        inputEl.value = '';
+        messages.push({ role: 'user', text });
+        saveJSON(KEYS.messages, messages);
+        renderMessages();
+
+        const reply = await getAIReply(text);
+        messages.push({ role: 'bot', text: reply });
+        saveJSON(KEYS.messages, messages);
+        renderMessages();
+
+        if (settings.voiceEnabled) speakText(reply);
+        isSending = false;
+        sendBtn.disabled = false;
+      }
+
+      sendBtn.onclick = () => sendMessage();
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      // Speech Recognition (Mic & Wake-Word)
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let wakeActive = false;
+
+      function stopRecognition() {
+        try { recognition?.stop(); } catch {}
+        micBanner.classList.remove('show');
+      }
+
+      function startListening(isWake) {
+        if (!SpeechRec) {
+          alert('Speech recognition is not supported in this browser version. Try typing or updating Safari.');
+          return;
+        }
+        stopRecognition();
+        recognition = new SpeechRec();
+        recognition.lang = 'en-GH';
+        recognition.interimResults = false;
+        recognition.continuous = Boolean(isWake);
+
+        recognition.onresult = (e) => {
+          const transcript = e.results[e.results.length - 1][0].transcript.trim();
+          const lower = transcript.toLowerCase();
+          if (isWake) {
+            if (lower.includes('daniella') || lower.includes('coco brown') || lower.includes('coco')) {
+              const cleaned = transcript.replace(/hey\s+daniella|daniella|coco\s+brown|hey\s+coco|coco/gi, '').trim();
+              if (cleaned) sendMessage(cleaned);
+              else speakText("Yes, I'm listening.");
+            }
+          } else {
+            inputEl.value = transcript;
+            micBanner.classList.remove('show');
+            sendMessage(transcript);
+          }
+        };
+
+        recognition.onend = () => {
+          micBanner.classList.remove('show');
+          if (wakeActive && isWake) {
+            setTimeout(() => {
+              if (wakeActive) {
+                try { recognition.start(); } catch {}
+              }
+            }, 300);
+          }
+        };
+
+        try {
+          recognition.start();
+          if (!isWake) micBanner.classList.add('show');
+        } catch {}
+      }
+
+      micBtn.onclick = () => startListening(false);
+      document.getElementById('stopMicBtn').onclick = stopRecognition;
+
+      wakeBtn.onclick = () => {
+        wakeActive = !wakeActive;
+        wakeBtn.textContent = wakeActive ? 'Wake On' : 'Wake Off';
+        wakeBtn.classList.toggle('active', wakeActive);
+        wakeBanner.classList.toggle('show', wakeActive);
+        if (wakeActive) startListening(true);
+        else stopRecognition();
+      };
+
+      document.getElementById('stopListenBtn').onclick = () => {
+        wakeActive = false;
+        wakeBtn.textContent = 'Wake Off';
+        wakeBtn.classList.remove('active');
+        wakeBanner.classList.remove('show');
+        stopRecognition();
+      };
+
+      // Controls
+      voiceToggleBtn.onclick = () => {
+        settings.voiceEnabled = !settings.voiceEnabled;
+        saveJSON(KEYS.settings, settings);
+        updateStatus();
+      };
+
+      const savedTheme = localStorage.getItem(KEYS.theme);
+      if (savedTheme === 'dark') {
+        document.body.classList.add('dark');
+        themeBtn.textContent = 'Light';
+      }
+      themeBtn.onclick = () => {
+        const isDark = document.body.classList.toggle('dark');
+        themeBtn.textContent = isDark ? 'Light' : 'Dark';
+        localStorage.setItem(KEYS.theme, isDark ? 'dark' : 'light');
+      };
+
+      settingsBtn.onclick = () => {
+        document.getElementById('providerSelect').value = settings.provider;
+        document.getElementById('apiKeyInput').value = settings.apiKey;
+        document.getElementById('rateSlider').value = settings.rate;
+        document.getElementById('rateValue').textContent = settings.rate + 'x';
+        populateVoices();
+        settingsModal.classList.add('open');
+      };
+
+      document.getElementById('closeSettingsBtn').onclick = () => settingsModal.classList.remove('open');
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) settingsModal.classList.remove('open');
+      });
+
+      document.getElementById('rateSlider').oninput = (e) => {
+        document.getElementById('rateValue').textContent = e.target.value + 'x';
+      };
+
+      document.getElementById('testVoiceBtn').onclick = () => {
+        settings.voiceName = document.getElementById('voiceSelect').value;
+        settings.rate = Number(document.getElementById('rateSlider').value);
+        speakText("Hey, this is Coco. How are you doing today?");
+      };
+
+      document.getElementById('saveSettingsBtn').onclick = () => {
+        settings.provider = document.getElementById('providerSelect').value;
+        settings.apiKey = document.getElementById('apiKeyInput').value.trim();
+        settings.voiceName = document.getElementById('voiceSelect').value;
+        settings.rate = Number(document.getElementById('rateSlider').value);
+        saveJSON(KEYS.settings, settings);
+        updateStatus();
+        settingsModal.classList.remove('open');
+      };
+
+      document.getElementById('clearChatBtn').onclick = () => {
+        messages = [{ role: 'bot', text: "Fresh start. What's on your mind?" }];
+        saveJSON(KEYS.messages, messages);
+        renderMessages();
+        settingsModal.classList.remove('open');
+      };
+
+      updateStatus();
+      renderMessages();
+    })();
+  </script>
+</body>
+</html>

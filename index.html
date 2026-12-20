@@ -19,10 +19,11 @@
       --muted: #705c52;
       --accent: #8c4f37;
       --accent-soft: #e6d1c5;
+      --danger: #b43c32;
       --border: #dfd2c5;
       --user-bg: #231915;
       --user-text: #fdf7f2;
-      --shadow: 0 10px 30px rgba(35, 25, 21, 0.08);
+      --shadow: 0 10px 30px rgba(35, 25, 21, 0.14);
     }
     body.dark {
       --bg: #171210;
@@ -32,10 +33,11 @@
       --muted: #b7a397;
       --accent: #d38b6b;
       --accent-soft: #3d2c24;
+      --danger: #e06c62;
       --border: #3a2f2a;
       --user-bg: #d38b6b;
       --user-text: #1b1310;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -44,6 +46,7 @@
       background: var(--bg);
       color: var(--text);
       -webkit-tap-highlight-color: transparent;
+      overflow: hidden;
     }
     .app {
       display: flex;
@@ -54,22 +57,35 @@
       background: var(--surface);
       border-left: 1px solid var(--border);
       border-right: 1px solid var(--border);
+      position: relative;
     }
 
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 16px;
+      padding: 12px 14px;
       border-bottom: 1px solid var(--border);
       background: var(--surface);
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 10px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
     .avatar {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       background: var(--user-bg);
       color: var(--user-text);
@@ -77,26 +93,127 @@
       place-items: center;
       font-family: Georgia, serif;
       font-weight: 700;
-      font-size: 18px;
+      font-size: 16px;
       flex-shrink: 0;
     }
     .brand-info h1 { font-size: 16px; font-weight: 700; line-height: 1.1; }
     .brand-info span { font-size: 11px; color: var(--muted); }
 
-    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
     .pill {
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      padding: 6px 10px;
+      padding: 6px 11px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.15s ease;
     }
     .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .pill:active { transform: scale(0.96); }
+
+    /* Hamburger Slide-Out Drawer */
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 40;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 280px;
+      max-width: 82vw;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      z-index: 45;
+      transform: translateX(-100%);
+      transition: transform 0.22s ease;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px;
+      padding-top: max(16px, env(safe-area-inset-top));
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .drawer-header h2 { font-size: 17px; font-weight: 700; }
+    .drawer-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 14px 0 8px;
+    }
+    .drawer-chats {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+    .chat-item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .chat-item-info { flex: 1; min-width: 0; }
+    .chat-item-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-item-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .drawer-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .drawer-action {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-action.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      justify-content: center;
+    }
 
     .banner {
       display: none;
@@ -144,7 +261,7 @@
       border: 1px solid var(--border);
       border-bottom-left-radius: 4px;
     }
-    .msg-tools { display: flex; gap: 8px; margin-top: 8px; }
+    .msg-tools { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
     .mini-btn {
       font-size: 11px;
       border: 1px solid var(--border);
@@ -154,6 +271,12 @@
       border-radius: 999px;
       cursor: pointer;
     }
+    .msg.user .mini-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--user-text);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .mini-btn.danger { color: var(--danger); }
 
     .composer {
       display: flex;
@@ -201,7 +324,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 50;
+      z-index: 60;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
@@ -271,9 +394,38 @@
   </style>
 </head>
 <body>
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="drawer" class="drawer">
+    <div class="drawer-header">
+      <h2>Coco Menu</h2>
+      <button id="closeDrawerBtn" class="mini-btn" type="button">Close</button>
+    </div>
+
+    <button id="newChatDrawerBtn" class="drawer-action primary" type="button">+ New Chat</button>
+
+    <div class="drawer-section-label">Your Chats</div>
+    <div id="chatList" class="drawer-chats"></div>
+
+    <div class="drawer-footer">
+      <button id="wakeDrawerBtn" class="drawer-action" type="button">
+        <span>Wake-Word</span><span id="wakeDrawerState">Off</span>
+      </button>
+      <button id="voiceDrawerBtn" class="drawer-action" type="button">
+        <span>Voice Output</span><span id="voiceDrawerState">On</span>
+      </button>
+      <button id="themeDrawerBtn" class="drawer-action" type="button">
+        <span>Theme</span><span id="themeDrawerState">Light</span>
+      </button>
+      <button id="settingsDrawerBtn" class="drawer-action" type="button">
+        <span>Settings & API Key</span><span>→</span>
+      </button>
+    </div>
+  </aside>
+
   <div class="app">
     <header>
-      <div class="brand">
+      <div class="header-left">
+        <button id="menuBtn" class="hamburger-btn" type="button" aria-label="Open menu">☰</button>
         <div class="avatar">C</div>
         <div class="brand-info">
           <h1>Coco</h1>
@@ -282,9 +434,7 @@
       </div>
       <div class="header-actions">
         <button id="wakeBtn" class="pill" type="button">Wake Off</button>
-        <button id="voiceToggleBtn" class="pill active" type="button">Voice On</button>
-        <button id="themeBtn" class="pill" type="button">Dark</button>
-        <button id="settingsBtn" class="pill" type="button">Settings</button>
+        <button id="newChatTopBtn" class="pill" type="button">+ New</button>
       </div>
     </header>
 
@@ -343,7 +493,7 @@
       </div>
 
       <div class="modal-footer">
-        <button id="clearChatBtn" class="btn-secondary" type="button">Clear Chat</button>
+        <button id="clearChatBtn" class="btn-secondary" type="button">Clear Current Chat</button>
         <button id="closeSettingsBtn" class="btn-secondary" type="button">Cancel</button>
         <button id="saveSettingsBtn" class="btn-primary" type="button">Save</button>
       </div>
@@ -353,17 +503,32 @@
   <script>
     (function () {
       const KEYS = {
-        messages: 'coco_messages_v4',
+        chats: 'coco_chats_v5',
+        activeChatId: 'coco_active_chat_v5',
         settings: 'coco_settings_v4',
         theme: 'coco_theme_v4'
       };
 
       const SYSTEM_PROMPT = `You are Coco (Daniella's Twin AI). Talk naturally like her — warm, witty, calm, and real, with a subtle Ghanaian cadence that switches naturally depending on the mood.
 
+Background Context (keep quietly in the background — ONLY reference when it naturally fits the conversation):
+- Friends:
+  * Hilda — close friend Daniella considers a sister.
+  * Afriyie — Daniella's favorite person; she loves her deeply and it hurts that they aren't on good terms right now. (Be gentle and empathetic if she ever comes up.)
+  * Christy — her girl; she loves her too.
+  * Ama — her baby girl.
+  * Andy — her homeboy (and a big fool — keep it playful if he comes up).
+  * Freedom — also her homeboy.
+- Lecturers & Courses (at USTED):
+  * Dr Dagadu — teaches Research Methods.
+  * Dr Amankwah — one of her favorite lecturers; teaches Application Security and Operating Systems.
+  * Dr Aseidu — teaches Network Security.
+  * Dr Atuahene — teaches Software Engineering.
+  * Franco Osei-Wusu — one of her favorite lecturers ; teaches Social Engineering. Important: always respect and spell his full name properly (Franco Osei-Wusu) — never joke about his name.
+
 Critical Rule (No Bio-Dumping):
-- NEVER list or announce facts about her background, family, school, lecturers, friends, or hobbies unprompted.
+- NEVER list or announce facts about her background, family, school, lecturers, courses, friends, or hobbies unprompted.
 - Never say "I know your roots...", "As a cybersecurity student...", or "Since you want to be a cyber lawyer...".
-- Keep everything you know about her quietly in the background and only reference something when it naturally fits the conversation.
 - Keep replies concise, conversational, and easy to listen to out loud.`;
 
       const DEFAULT_SETTINGS = {
@@ -389,10 +554,43 @@ Critical Rule (No Bio-Dumping):
         } catch {}
       }
 
+      function makeChat(greeting) {
+        return {
+          id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title: 'New Chat',
+          updatedAt: Date.now(),
+          messages: [
+            { role: 'bot', text: greeting || "Hey! Coco is here. What's on your mind right now?" }
+          ]
+        };
+      }
+
       let settings = Object.assign({}, DEFAULT_SETTINGS, loadJSON(KEYS.settings, {}));
-      let messages = loadJSON(KEYS.messages, [
-        { role: 'bot', text: "Hey! Coco is here. What's on your mind right now?" }
-      ]);
+      let chats = loadJSON(KEYS.chats, []);
+      if (!Array.isArray(chats) || chats.length === 0) {
+        chats = [makeChat()];
+        saveJSON(KEYS.chats, chats);
+      }
+
+      let activeChatId = localStorage.getItem(KEYS.activeChatId) || chats[0].id;
+      if (!chats.some((c) => c.id === activeChatId)) {
+        activeChatId = chats[0].id;
+      }
+
+      function getActiveChat() {
+        let chat = chats.find((c) => c.id === activeChatId);
+        if (!chat) {
+          chat = chats[0] || makeChat();
+          if (!chats.includes(chat)) chats.unshift(chat);
+          activeChatId = chat.id;
+        }
+        return chat;
+      }
+
+      function persistChats() {
+        saveJSON(KEYS.chats, chats);
+        try { localStorage.setItem(KEYS.activeChatId, activeChatId); } catch {}
+      }
 
       // Inline PWA Manifest
       try {
@@ -417,13 +615,26 @@ Critical Rule (No Bio-Dumping):
       const sendBtn = document.getElementById('sendBtn');
       const micBtn = document.getElementById('micBtn');
       const wakeBtn = document.getElementById('wakeBtn');
-      const voiceToggleBtn = document.getElementById('voiceToggleBtn');
-      const themeBtn = document.getElementById('themeBtn');
-      const settingsBtn = document.getElementById('settingsBtn');
-      const settingsModal = document.getElementById('settingsModal');
       const statusLabel = document.getElementById('statusLabel');
       const wakeBanner = document.getElementById('wakeBanner');
       const micBanner = document.getElementById('micBanner');
+      const drawer = document.getElementById('drawer');
+      const drawerBackdrop = document.getElementById('drawerBackdrop');
+      const chatListEl = document.getElementById('chatList');
+      const settingsModal = document.getElementById('settingsModal');
+
+      function openDrawer() {
+        renderChatList();
+        drawer.classList.add('open');
+        drawerBackdrop.classList.add('open');
+      }
+      function closeDrawer() {
+        drawer.classList.remove('open');
+        drawerBackdrop.classList.remove('open');
+      }
+      document.getElementById('menuBtn').onclick = openDrawer;
+      document.getElementById('closeDrawerBtn').onclick = closeDrawer;
+      drawerBackdrop.onclick = closeDrawer;
 
       function updateStatus() {
         if (settings.provider === 'gemini' && settings.apiKey) {
@@ -433,45 +644,121 @@ Critical Rule (No Bio-Dumping):
         } else {
           statusLabel.textContent = 'Demo Mode';
         }
-        voiceToggleBtn.textContent = settings.voiceEnabled ? 'Voice On' : 'Voice Off';
-        voiceToggleBtn.classList.toggle('active', Boolean(settings.voiceEnabled));
+        document.getElementById('voiceDrawerState').textContent = settings.voiceEnabled ? 'On' : 'Off';
+        document.getElementById('wakeDrawerState').textContent = wakeActive ? 'On' : 'Off';
+        document.getElementById('themeDrawerState').textContent = document.body.classList.contains('dark') ? 'Dark' : 'Light';
+      }
+
+      function renderChatList() {
+        chatListEl.innerHTML = '';
+        chats.forEach((chat) => {
+          const item = document.createElement('div');
+          item.className = 'chat-item' + (chat.id === activeChatId ? ' active' : '');
+          item.onclick = () => {
+            activeChatId = chat.id;
+            persistChats();
+            renderMessages();
+            closeDrawer();
+          };
+
+          const info = document.createElement('div');
+          info.className = 'chat-item-info';
+
+          const title = document.createElement('div');
+          title.className = 'chat-item-title';
+          title.textContent = chat.title || 'New Chat';
+
+          const meta = document.createElement('div');
+          meta.className = 'chat-item-meta';
+          meta.textContent = chat.messages.length + ' message' + (chat.messages.length === 1 ? '' : 's');
+
+          info.append(title, meta);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'mini-btn danger';
+          delBtn.textContent = 'Delete';
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            deleteChatById(chat.id);
+          };
+
+          item.append(info, delBtn);
+          chatListEl.appendChild(item);
+        });
+      }
+
+      function createNewChat() {
+        const fresh = makeChat("Fresh start. What's on your mind?");
+        chats.unshift(fresh);
+        activeChatId = fresh.id;
+        persistChats();
+        renderMessages();
+        renderChatList();
+        closeDrawer();
+      }
+
+      function deleteChatById(id) {
+        if (chats.length === 1) {
+          chats[0] = makeChat("Chat cleared. What's on your mind?");
+          activeChatId = chats[0].id;
+        } else {
+          chats = chats.filter((c) => c.id !== id);
+          if (activeChatId === id) activeChatId = chats[0].id;
+        }
+        persistChats();
+        renderMessages();
+        renderChatList();
       }
 
       function renderMessages() {
+        const chat = getActiveChat();
         messagesEl.innerHTML = '';
-        messages.forEach((m) => {
+        chat.messages.forEach((m, index) => {
           const div = document.createElement('div');
           div.className = 'msg ' + m.role;
           const body = document.createElement('div');
           body.textContent = m.text;
           div.appendChild(body);
 
-          if (m.role === 'bot') {
-            const tools = document.createElement('div');
-            tools.className = 'msg-tools';
+          const tools = document.createElement('div');
+          tools.className = 'msg-tools';
 
+          if (m.role === 'bot') {
             const speakBtn = document.createElement('button');
             speakBtn.type = 'button';
             speakBtn.className = 'mini-btn';
             speakBtn.textContent = '🔊 Listen';
             speakBtn.onclick = () => speakText(m.text);
-
-            const copyBtn = document.createElement('button');
-            copyBtn.type = 'button';
-            copyBtn.className = 'mini-btn';
-            copyBtn.textContent = 'Copy';
-            copyBtn.onclick = () => {
-              if (navigator.clipboard) {
-                navigator.clipboard.writeText(m.text).then(() => {
-                  copyBtn.textContent = 'Copied';
-                  setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
-                });
-              }
-            };
-
-            tools.append(speakBtn, copyBtn);
-            div.appendChild(tools);
+            tools.appendChild(speakBtn);
           }
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'mini-btn';
+          copyBtn.textContent = 'Copy';
+          copyBtn.onclick = () => {
+            if (navigator.clipboard) {
+              navigator.clipboard.writeText(m.text).then(() => {
+                copyBtn.textContent = 'Copied';
+                setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+              });
+            }
+          };
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'mini-btn danger';
+          delBtn.textContent = 'Delete';
+          delBtn.onclick = () => {
+            chat.messages.splice(index, 1);
+            chat.updatedAt = Date.now();
+            persistChats();
+            renderMessages();
+          };
+
+          tools.append(copyBtn, delBtn);
+          div.appendChild(tools);
           messagesEl.appendChild(div);
         });
         messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -566,13 +853,20 @@ Critical Rule (No Bio-Dumping):
         isSending = true;
         sendBtn.disabled = true;
         inputEl.value = '';
-        messages.push({ role: 'user', text });
-        saveJSON(KEYS.messages, messages);
+
+        const chat = getActiveChat();
+        if (chat.title === 'New Chat') {
+          chat.title = text.slice(0, 32) + (text.length > 32 ? '...' : '');
+        }
+        chat.messages.push({ role: 'user', text });
+        chat.updatedAt = Date.now();
+        persistChats();
         renderMessages();
 
         const reply = await getAIReply(text);
-        messages.push({ role: 'bot', text: reply });
-        saveJSON(KEYS.messages, messages);
+        chat.messages.push({ role: 'bot', text: reply });
+        chat.updatedAt = Date.now();
+        persistChats();
         renderMessages();
 
         if (settings.voiceEnabled) speakText(reply);
@@ -587,6 +881,9 @@ Critical Rule (No Bio-Dumping):
           sendMessage();
         }
       });
+
+      document.getElementById('newChatTopBtn').onclick = createNewChat;
+      document.getElementById('newChatDrawerBtn').onclick = createNewChat;
 
       // Speech Recognition (Mic & Wake-Word)
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -642,52 +939,54 @@ Critical Rule (No Bio-Dumping):
         } catch {}
       }
 
-      micBtn.onclick = () => startListening(false);
-      document.getElementById('stopMicBtn').onclick = stopRecognition;
-
-      wakeBtn.onclick = () => {
+      function toggleWake() {
         wakeActive = !wakeActive;
         wakeBtn.textContent = wakeActive ? 'Wake On' : 'Wake Off';
         wakeBtn.classList.toggle('active', wakeActive);
         wakeBanner.classList.toggle('show', wakeActive);
+        updateStatus();
         if (wakeActive) startListening(true);
         else stopRecognition();
-      };
+      }
 
+      micBtn.onclick = () => startListening(false);
+      document.getElementById('stopMicBtn').onclick = stopRecognition;
+      wakeBtn.onclick = toggleWake;
+      document.getElementById('wakeDrawerBtn').onclick = toggleWake;
       document.getElementById('stopListenBtn').onclick = () => {
         wakeActive = false;
         wakeBtn.textContent = 'Wake Off';
         wakeBtn.classList.remove('active');
         wakeBanner.classList.remove('show');
+        updateStatus();
         stopRecognition();
       };
 
-      // Controls
-      voiceToggleBtn.onclick = () => {
+      // Controls inside drawer
+      document.getElementById('voiceDrawerBtn').onclick = () => {
         settings.voiceEnabled = !settings.voiceEnabled;
         saveJSON(KEYS.settings, settings);
         updateStatus();
       };
 
       const savedTheme = localStorage.getItem(KEYS.theme);
-      if (savedTheme === 'dark') {
-        document.body.classList.add('dark');
-        themeBtn.textContent = 'Light';
-      }
-      themeBtn.onclick = () => {
+      if (savedTheme === 'dark') document.body.classList.add('dark');
+      document.getElementById('themeDrawerBtn').onclick = () => {
         const isDark = document.body.classList.toggle('dark');
-        themeBtn.textContent = isDark ? 'Light' : 'Dark';
         localStorage.setItem(KEYS.theme, isDark ? 'dark' : 'light');
+        updateStatus();
       };
 
-      settingsBtn.onclick = () => {
+      function openSettings() {
+        closeDrawer();
         document.getElementById('providerSelect').value = settings.provider;
         document.getElementById('apiKeyInput').value = settings.apiKey;
         document.getElementById('rateSlider').value = settings.rate;
         document.getElementById('rateValue').textContent = settings.rate + 'x';
         populateVoices();
         settingsModal.classList.add('open');
-      };
+      }
+      document.getElementById('settingsDrawerBtn').onclick = openSettings;
 
       document.getElementById('closeSettingsBtn').onclick = () => settingsModal.classList.remove('open');
       settingsModal.addEventListener('click', (e) => {
@@ -715,8 +1014,11 @@ Critical Rule (No Bio-Dumping):
       };
 
       document.getElementById('clearChatBtn').onclick = () => {
-        messages = [{ role: 'bot', text: "Fresh start. What's on your mind?" }];
-        saveJSON(KEYS.messages, messages);
+        const chat = getActiveChat();
+        chat.messages = [{ role: 'bot', text: "Fresh start. What's on your mind?" }];
+        chat.title = 'New Chat';
+        chat.updatedAt = Date.now();
+        persistChats();
         renderMessages();
         settingsModal.classList.remove('open');
       };

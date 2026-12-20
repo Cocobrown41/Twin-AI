@@ -234,20 +234,25 @@
       padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       background: var(--bg);
       -webkit-overflow-scrolling: touch;
     }
     .msg {
       max-width: 85%;
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-radius: 16px;
       font-size: 15px;
       line-height: 1.48;
       word-wrap: break-word;
       white-space: pre-wrap;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      transition: transform 0.12s ease, opacity 0.12s ease;
     }
+    .msg.pressing { transform: scale(0.97); opacity: 0.85; }
     .msg.user {
       align-self: flex-end;
       background: var(--user-bg);
@@ -261,7 +266,7 @@
       border: 1px solid var(--border);
       border-bottom-left-radius: 4px;
     }
-    .msg-tools { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+
     .mini-btn {
       font-size: 11px;
       border: 1px solid var(--border);
@@ -271,12 +276,45 @@
       border-radius: 999px;
       cursor: pointer;
     }
-    .msg.user .mini-btn {
-      background: rgba(255, 255, 255, 0.14);
-      color: var(--user-text);
-      border-color: rgba(255, 255, 255, 0.25);
-    }
     .mini-btn.danger { color: var(--danger); }
+
+    /* Long-press Action Menu */
+    .action-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 70;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    .action-backdrop.open { display: flex; }
+    .action-sheet {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .action-btn {
+      width: 100%;
+      padding: 14px 16px;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+    .action-btn:last-child { border-bottom: none; }
+    .action-btn.danger { color: var(--danger); }
+    .action-btn.cancel { color: var(--muted); font-weight: 500; }
 
     .composer {
       display: flex;
@@ -457,6 +495,16 @@
     </div>
   </div>
 
+  <!-- Long-Press Action Sheet -->
+  <div id="actionBackdrop" class="action-backdrop">
+    <div class="action-sheet">
+      <button id="actionListenBtn" class="action-btn" type="button">🔊 Listen</button>
+      <button id="actionCopyBtn" class="action-btn" type="button">Copy Message</button>
+      <button id="actionDeleteBtn" class="action-btn danger" type="button">Delete Message</button>
+      <button id="actionCancelBtn" class="action-btn cancel" type="button">Cancel</button>
+    </div>
+  </div>
+
   <!-- Settings Modal -->
   <div id="settingsModal" class="modal-backdrop">
     <div class="modal">
@@ -489,7 +537,7 @@
       <button id="testVoiceBtn" class="btn-secondary" type="button">▶ Test Voice</button>
 
       <div class="note">
-        <strong>Wake-Word Note:</strong> iOS Safari only allows wake-word listening ("Hey Daniella", "Coco", "Coco Brown") while the app is open on screen. For hands-free launch from anywhere, add an Apple Shortcut to open Coco and trigger it with Back Tap.
+        <strong>Tip:</strong> Long-press any message bubble to Listen, Copy, or Delete it.
       </div>
 
       <div class="modal-footer">
@@ -503,8 +551,8 @@
   <script>
     (function () {
       const KEYS = {
-        chats: 'coco_chats_v5',
-        activeChatId: 'coco_active_chat_v5',
+        chats: 'coco_chats_v6',
+        activeChatId: 'coco_active_chat_v6',
         settings: 'coco_settings_v4',
         theme: 'coco_theme_v4'
       };
@@ -524,11 +572,12 @@ Background Context (keep quietly in the background — ONLY reference when it na
   * Dr Amankwah — one of her favorite lecturers; teaches Application Security and Operating Systems.
   * Dr Aseidu — teaches Network Security.
   * Dr Atuahene — teaches Software Engineering.
-  * Franco Osei-Wusu — one of her favorite lecturers ; teaches Social Engineering. Important: always respect and spell his full name properly (Franco Osei-Wusu) — never joke about his name.
+  * Franco Osei-Wusu — one of her favorite lecturers (and her crush); teaches Social Engineering. Important: always respect and spell his full name properly (Franco Osei-Wusu) — never joke about his name.
 
-Critical Rule (No Bio-Dumping):
+Memory & Speaking Rules:
+- Always remember and build on what was already said earlier in this chat.
+- Write in plain, natural spoken English — NO markdown symbols (no asterisks, no hashtags), NO emojis, and avoid spelling things out in all-caps so text-to-speech reads your voice naturally.
 - NEVER list or announce facts about her background, family, school, lecturers, courses, friends, or hobbies unprompted.
-- Never say "I know your roots...", "As a cybersecurity student...", or "Since you want to be a cyber lawyer...".
 - Keep replies concise, conversational, and easy to listen to out loud.`;
 
       const DEFAULT_SETTINGS = {
@@ -622,6 +671,51 @@ Critical Rule (No Bio-Dumping):
       const drawerBackdrop = document.getElementById('drawerBackdrop');
       const chatListEl = document.getElementById('chatList');
       const settingsModal = document.getElementById('settingsModal');
+      const actionBackdrop = document.getElementById('actionBackdrop');
+      const actionListenBtn = document.getElementById('actionListenBtn');
+
+      let selectedMsgIndex = -1;
+
+      function openActionMenu(index) {
+        const chat = getActiveChat();
+        const msg = chat.messages[index];
+        if (!msg) return;
+        selectedMsgIndex = index;
+        actionListenBtn.style.display = msg.role === 'bot' ? 'block' : 'none';
+        actionBackdrop.classList.add('open');
+      }
+      function closeActionMenu() {
+        selectedMsgIndex = -1;
+        actionBackdrop.classList.remove('open');
+      }
+      actionBackdrop.addEventListener('click', (e) => {
+        if (e.target === actionBackdrop) closeActionMenu();
+      });
+      document.getElementById('actionCancelBtn').onclick = closeActionMenu;
+      actionListenBtn.onclick = () => {
+        const chat = getActiveChat();
+        const msg = chat.messages[selectedMsgIndex];
+        if (msg) speakText(msg.text);
+        closeActionMenu();
+      };
+      document.getElementById('actionCopyBtn').onclick = () => {
+        const chat = getActiveChat();
+        const msg = chat.messages[selectedMsgIndex];
+        if (msg && navigator.clipboard) {
+          navigator.clipboard.writeText(msg.text).catch(() => {});
+        }
+        closeActionMenu();
+      };
+      document.getElementById('actionDeleteBtn').onclick = () => {
+        const chat = getActiveChat();
+        if (selectedMsgIndex >= 0) {
+          chat.messages.splice(selectedMsgIndex, 1);
+          chat.updatedAt = Date.now();
+          persistChats();
+          renderMessages();
+        }
+        closeActionMenu();
+      };
 
       function openDrawer() {
         renderChatList();
@@ -711,60 +805,44 @@ Critical Rule (No Bio-Dumping):
         renderChatList();
       }
 
+      function attachLongPress(el, index) {
+        let timer = null;
+        const start = () => {
+          el.classList.add('pressing');
+          timer = setTimeout(() => {
+            el.classList.remove('pressing');
+            if (navigator.vibrate) navigator.vibrate(25);
+            openActionMenu(index);
+          }, 450);
+        };
+        const cancel = () => {
+          el.classList.remove('pressing');
+          if (timer) { clearTimeout(timer); timer = null; }
+        };
+        el.addEventListener('touchstart', start, { passive: true });
+        el.addEventListener('touchend', cancel);
+        el.addEventListener('touchmove', cancel);
+        el.addEventListener('touchcancel', cancel);
+        el.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          openActionMenu(index);
+        });
+      }
+
       function renderMessages() {
         const chat = getActiveChat();
         messagesEl.innerHTML = '';
         chat.messages.forEach((m, index) => {
           const div = document.createElement('div');
           div.className = 'msg ' + m.role;
-          const body = document.createElement('div');
-          body.textContent = m.text;
-          div.appendChild(body);
-
-          const tools = document.createElement('div');
-          tools.className = 'msg-tools';
-
-          if (m.role === 'bot') {
-            const speakBtn = document.createElement('button');
-            speakBtn.type = 'button';
-            speakBtn.className = 'mini-btn';
-            speakBtn.textContent = '🔊 Listen';
-            speakBtn.onclick = () => speakText(m.text);
-            tools.appendChild(speakBtn);
-          }
-
-          const copyBtn = document.createElement('button');
-          copyBtn.type = 'button';
-          copyBtn.className = 'mini-btn';
-          copyBtn.textContent = 'Copy';
-          copyBtn.onclick = () => {
-            if (navigator.clipboard) {
-              navigator.clipboard.writeText(m.text).then(() => {
-                copyBtn.textContent = 'Copied';
-                setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
-              });
-            }
-          };
-
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'mini-btn danger';
-          delBtn.textContent = 'Delete';
-          delBtn.onclick = () => {
-            chat.messages.splice(index, 1);
-            chat.updatedAt = Date.now();
-            persistChats();
-            renderMessages();
-          };
-
-          tools.append(copyBtn, delBtn);
-          div.appendChild(tools);
+          div.textContent = m.text;
+          attachLongPress(div, index);
           messagesEl.appendChild(div);
         });
         messagesEl.scrollTop = messagesEl.scrollHeight;
       }
 
-      // Voices
+      // Voices & Speech Cleanup (stops spelling out words/symbols)
       let voices = [];
       function populateVoices() {
         if (!('speechSynthesis' in window)) return;
@@ -784,11 +862,26 @@ Critical Rule (No Bio-Dumping):
         window.speechSynthesis.onvoiceschanged = populateVoices;
       }
 
+      function cleanForSpeech(text) {
+        return String(text || '')
+          .replace(/[*_`~#>]/g, '')
+          .replace(/https?:\/\/\S+/g, '')
+          .replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
+          .replace(/\b([A-Z]{2,})\b/g, (m) => {
+            if (m === 'AI') return 'A I';
+            return m.toLowerCase();
+          })
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
       function speakText(text) {
         if (!('speechSynthesis' in window)) return;
+        const cleaned = cleanForSpeech(text);
+        if (!cleaned) return;
         try {
           window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text);
+          const utter = new SpeechSynthesisUtterance(cleaned);
           utter.rate = Number(settings.rate) || 1.0;
           const chosen = voices.find((v) => v.name === settings.voiceName);
           if (chosen) utter.voice = chosen;
@@ -796,17 +889,22 @@ Critical Rule (No Bio-Dumping):
         } catch {}
       }
 
-      // AI Request with error handling
-      async function getAIReply(userText) {
+      // AI Request with FULL Retentive Conversation History
+      async function getAIReply(chatHistory) {
+        const recent = chatHistory.slice(-24);
         try {
           if (settings.provider === 'gemini' && settings.apiKey) {
             const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(settings.apiKey);
+            const contents = recent.map((m) => ({
+              role: m.role === 'user' ? 'user' : 'model',
+              parts: [{ text: m.text }]
+            }));
             const res = await fetch(url, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-                contents: [{ role: 'user', parts: [{ text: userText }] }]
+                contents: contents
               })
             });
             const data = await res.json();
@@ -817,6 +915,13 @@ Critical Rule (No Bio-Dumping):
           }
 
           if (settings.provider === 'groq' && settings.apiKey) {
+            const apiMessages = [{ role: 'system', content: SYSTEM_PROMPT }];
+            recent.forEach((m) => {
+              apiMessages.push({
+                role: m.role === 'user' ? 'user' : 'assistant',
+                content: m.text
+              });
+            });
             const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
               method: 'POST',
               headers: {
@@ -825,10 +930,7 @@ Critical Rule (No Bio-Dumping):
               },
               body: JSON.stringify({
                 model: 'llama-3.3-70b-versatile',
-                messages: [
-                  { role: 'system', content: SYSTEM_PROMPT },
-                  { role: 'user', content: userText }
-                ]
+                messages: apiMessages
               })
             });
             const data = await res.json();
@@ -863,7 +965,7 @@ Critical Rule (No Bio-Dumping):
         persistChats();
         renderMessages();
 
-        const reply = await getAIReply(text);
+        const reply = await getAIReply(chat.messages);
         chat.messages.push({ role: 'bot', text: reply });
         chat.updatedAt = Date.now();
         persistChats();
